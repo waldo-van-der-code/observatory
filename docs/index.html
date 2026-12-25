@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Observatory — Culture ✦</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" sizes="180x180" href="static/icon-180.png">
+  <link rel="manifest" href="static/manifest.json">
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --cream:#f5f0e8; --cream-dark:#ede6d8; --paper:#faf7f2;
+      --ink:#1a1612; --ink-mid:#3d3530; --ink-dim:#7a6e64;
+      --border:rgba(26,22,18,.12); --rust:#c94c1a; --cobalt:#1a4fa0;
+      --gold:#d4920a; --teal:#0d7e6b;
+    }
+    body { font-family:'Inter',sans-serif; background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    /* ── Demo banner ── */
+    #demo-banner {
+      position:fixed; top:0; left:0; right:0; z-index:9999;
+      background:rgba(26,79,160,.97); border-bottom:2px solid var(--gold);
+      padding:5px 18px; display:flex; align-items:center; justify-content:space-between;
+      font-size:.7rem; color:rgba(255,255,255,.7); font-family:'Inter',sans-serif;
+    }
+    #demo-banner a { color:rgba(255,255,255,.9); text-decoration:underline; }
+    .demo-push { height:30px; }
+
+    /* ── Header ── */
+    .c-header {
+      display:flex; align-items:center; gap:1rem; padding:0 1.5rem;
+      background:var(--cobalt); border-bottom:4px solid var(--gold);
+      min-height:64px; position:sticky; top:30px; z-index:100;
+    }
+    .c-header-logo { font-family:'Lora',serif; font-size:1.15rem; font-weight:700; color:#fff; text-decoration:none; letter-spacing:.04em; flex:1; }
+    .c-header-logo span { color:var(--gold); }
+    .c-nav { display:flex; gap:.25rem; }
+    .c-nav a {
+      padding:.4rem .9rem; border:2px solid rgba(255,255,255,.25); border-radius:2px;
+      font-size:.72rem; font-weight:700; color:rgba(255,255,255,.65); text-decoration:none;
+      letter-spacing:.07em; text-transform:uppercase; transition:all .15s;
+    }
+    .c-nav a:hover { color:#fff; border-color:rgba(255,255,255,.6); }
+    .c-nav a.active { background:var(--gold); color:var(--ink); border-color:var(--gold); }
+    .c-hamburger {
+      display:none; background:transparent; border:2px solid rgba(255,255,255,.4);
+      border-radius:2px; color:#fff; padding:.5rem .75rem; cursor:pointer; font-size:1.2rem;
+    }
+    .c-drawer {
+      display:none; position:fixed; inset:0; background:var(--cobalt); z-index:300; padding:1.5rem;
+    }
+    .c-drawer.open { display:block; }
+    .c-drawer-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; }
+    .c-drawer-logo { font-family:'Lora',serif; font-size:1.15rem; font-weight:700; color:#fff; letter-spacing:.04em; }
+    .c-drawer-logo span { color:var(--gold); }
+    .c-drawer-close { background:transparent; border:2px solid rgba(255,255,255,.4); border-radius:2px; color:#fff; padding:.5rem .75rem; cursor:pointer; font-size:1rem; }
+    .c-drawer a { display:block; padding:1.1rem 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:.95rem; font-weight:700; color:rgba(255,255,255,.75); text-decoration:none; letter-spacing:.07em; text-transform:uppercase; }
+    .c-drawer a:last-child { border-bottom:none; }
+    .c-drawer a.active { color:var(--gold); }
+    @media (max-width:700px) { .c-nav { display:none; } .c-hamburger { display:flex; align-items:center; justify-content:center; } }
+  </style>
+</head>
+<body>
+
+<div id="demo-banner">
+  <span>Demo &mdash; synthetic fixture data &middot;
+    <a href="https://github.com/waldo-van-der-code/observatory" target="_blank">clone the repo</a> to use your own data</span>
+</div>
+<div class="demo-push"></div>
+
+<header class="c-header">
+  <a href="index.html" class="c-header-logo">Culture <span>✦</span></a>
+  <nav class="c-nav">
+    <a href="ask-claude.html" class="">Ask Claude</a>
+        <a href="picks.html" class="">Recommendations</a>
+        <a href="analytics.html" class="">Analytics</a>
+        <a href="find.html" class="">Find & Add</a>
+        <a href="chapters.html" class="">Life Chapters</a>
+        <a href="brain.html" class="">Taste Map</a>
+  </nav>
+  <button class="c-hamburger" id="cHam" aria-label="Open menu">&#9776;</button>
+</header>
+<div class="c-drawer" id="cDrawer">
+  <div class="c-drawer-head">
+    <span class="c-drawer-logo">Culture <span>✦</span></span>
+    <button class="c-drawer-close" id="cDrawerClose" aria-label="Close">&#10005;</button>
+  </div>
+  <a href="index.html">Dashboard</a>
+  <a href="ask-claude.html" class="">Ask Claude</a>
+      <a href="picks.html" class="">Recommendations</a>
+      <a href="analytics.html" class="">Analytics</a>
+      <a href="find.html" class="">Find & Add</a>
+      <a href="chapters.html" class="">Life Chapters</a>
+      <a href="brain.html" class="">Taste Map</a>
+</div>
+<script>
+  const ham=document.getElementById('cHam'),drawer=document.getElementById('cDrawer'),close=document.getElementById('cDrawerClose');
+  ham?.addEventListener('click',()=>drawer?.classList.add('open'));
+  close?.addEventListener('click',()=>drawer?.classList.remove('open'));
+</script>
+
+
+<style>
+  .hub { min-height:calc(100vh - 94px); background:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 1.5rem; }
+  .hub-eyebrow { font-size:.7rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:.75rem; text-align:center; }
+  .hub-title { font-family:'Lora',serif; font-size:clamp(2rem,6vw,3.5rem); font-weight:700; text-align:center; color:var(--ink); letter-spacing:-.02em; line-height:1.1; margin-bottom:.75rem; }
+  .hub-sub { font-size:.9rem; color:var(--ink-dim); text-align:center; margin-bottom:3rem; max-width:420px; line-height:1.6; }
+  .hub-intro { font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); background:rgba(201,76,26,.07); border:1.5px solid rgba(201,76,26,.15); border-radius:2px; padding:.35rem .75rem; display:inline-block; margin-bottom:2rem; }
+  .hub-intro a { color:var(--rust); font-weight:700; text-decoration:underline; }
+  .hub-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.25rem; width:100%; max-width:960px; }
+  @media (max-width:720px) { .hub-grid { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:480px) { .hub-grid { grid-template-columns:1fr; } }
+  .hub-card { background:var(--paper); border:2px solid var(--ink); border-radius:4px; padding:1.75rem 1.5rem; box-shadow:4px 4px 0 var(--ink); text-decoration:none; color:var(--ink); display:flex; flex-direction:column; gap:.5rem; transition:transform .1s,box-shadow .1s; position:relative; overflow:hidden; }
+  .hub-card:hover { transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
+  .hub-card-icon { font-size:1.75rem; margin-bottom:.25rem; }
+  .hub-card-label { font-size:.65rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); }
+  .hub-card-title { font-family:'Lora',serif; font-size:1.35rem; font-weight:700; color:var(--ink); line-height:1.2; }
+  .hub-card-desc { font-size:.82rem; color:var(--ink-dim); line-height:1.5; }
+  .hub-card-accent { position:absolute; bottom:0; left:0; right:0; height:4px; }
+  .hub-card.chat      .hub-card-accent { background:var(--cobalt); }
+  .hub-card.picks     .hub-card-accent { background:var(--gold); }
+  .hub-card.analytics .hub-card-accent { background:var(--rust); }
+  .hub-card.map       .hub-card-accent { background:var(--teal); }
+  .hub-card.find      .hub-card-accent { background:#6b3fa0; }
+  .hub-card.chapters  .hub-card-accent { background:#8b5a2b; }
+  .hub-cta { margin-top:2.5rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap; justify-content:center; }
+  .hub-cta a { font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); background:var(--paper); border:2px solid var(--ink); border-radius:3px; padding:.5rem 1.2rem; text-decoration:none; box-shadow:2px 2px 0 var(--ink); transition:transform .1s,box-shadow .1s; }
+  .hub-cta a:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
+  .hub-cta .hint { font-size:.72rem; color:var(--ink-dim); }
+</style>
+
+<div class="hub">
+  <div class="hub-eyebrow">Personal Observatory</div>
+  <h1 class="hub-title">Your cultural life,<br>quantified.</h1>
+  <p class="hub-sub">Track every film, book, album, and series. Build your taste profile. Let Claude analyse the patterns.</p>
+  <div class="hub-grid">
+    <a href="ask-claude.html" class="hub-card chat">
+      <div class="hub-card-icon">✦</div>
+      <div class="hub-card-label">AI</div>
+      <div class="hub-card-title">Ask Claude</div>
+      <div class="hub-card-desc">Chat with Claude about your taste, get recommendations, explore connections.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+    <a href="picks.html" class="hub-card picks">
+      <div class="hub-card-icon">→</div>
+      <div class="hub-card-label">Recommendations</div>
+      <div class="hub-card-title">What's next.</div>
+      <div class="hub-card-desc">Curated picks by medium — films, series, books, music, comics, podcasts.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+    <a href="analytics.html" class="hub-card analytics">
+      <div class="hub-card-icon">◈</div>
+      <div class="hub-card-label">Data</div>
+      <div class="hub-card-title">Analytics</div>
+      <div class="hub-card-desc">Your full taste dashboard — genres, directors, reading patterns, listening history.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+    <a href="brain.html" class="hub-card map">
+      <div class="hub-card-icon">◎</div>
+      <div class="hub-card-label">Visualisation</div>
+      <div class="hub-card-title">Taste Map</div>
+      <div class="hub-card-desc">An interactive map of how your cultural taste clusters and connects.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+    <a href="find.html" class="hub-card find">
+      <div class="hub-card-icon">⊕</div>
+      <div class="hub-card-label">Discover</div>
+      <div class="hub-card-title">Find &amp; Add</div>
+      <div class="hub-card-desc">Search for films, books, albums, and series to add to your collection.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+    <a href="chapters.html" class="hub-card chapters">
+      <div class="hub-card-icon">◫</div>
+      <div class="hub-card-label">Timeline</div>
+      <div class="hub-card-title">Life Chapters</div>
+      <div class="hub-card-desc">Your cultural autobiography — what you watched, read, and heard in each era.</div>
+      <div class="hub-card-accent"></div>
+    </a>
+  </div>
+  <div class="hub-cta">
+    <a href="https://github.com/waldo-van-der-code/observatory" target="_blank">&#8599; Run it with your own data</a>
+    <span class="hint">Open source &middot; Python + FastAPI &middot; SQLite &middot; Runs locally</span>
+  </div>
+</div>
+</body>
+</html>

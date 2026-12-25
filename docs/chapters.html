@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Life Chapters — Culture ✦</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" sizes="180x180" href="static/icon-180.png">
+  <link rel="manifest" href="static/manifest.json">
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root {
+      --cream:#f5f0e8; --cream-dark:#ede6d8; --paper:#faf7f2;
+      --ink:#1a1612; --ink-mid:#3d3530; --ink-dim:#7a6e64;
+      --border:rgba(26,22,18,.12); --rust:#c94c1a; --cobalt:#1a4fa0;
+      --gold:#d4920a; --teal:#0d7e6b;
+    }
+    body { font-family:'Inter',sans-serif; background:var(--cream); color:var(--ink); min-height:100vh; }
+
+    /* ── Demo banner ── */
+    #demo-banner {
+      position:fixed; top:0; left:0; right:0; z-index:9999;
+      background:rgba(26,79,160,.97); border-bottom:2px solid var(--gold);
+      padding:5px 18px; display:flex; align-items:center; justify-content:space-between;
+      font-size:.7rem; color:rgba(255,255,255,.7); font-family:'Inter',sans-serif;
+    }
+    #demo-banner a { color:rgba(255,255,255,.9); text-decoration:underline; }
+    .demo-push { height:30px; }
+
+    /* ── Header ── */
+    .c-header {
+      display:flex; align-items:center; gap:1rem; padding:0 1.5rem;
+      background:var(--cobalt); border-bottom:4px solid var(--gold);
+      min-height:64px; position:sticky; top:30px; z-index:100;
+    }
+    .c-header-logo { font-family:'Lora',serif; font-size:1.15rem; font-weight:700; color:#fff; text-decoration:none; letter-spacing:.04em; flex:1; }
+    .c-header-logo span { color:var(--gold); }
+    .c-nav { display:flex; gap:.25rem; }
+    .c-nav a {
+      padding:.4rem .9rem; border:2px solid rgba(255,255,255,.25); border-radius:2px;
+      font-size:.72rem; font-weight:700; color:rgba(255,255,255,.65); text-decoration:none;
+      letter-spacing:.07em; text-transform:uppercase; transition:all .15s;
+    }
+    .c-nav a:hover { color:#fff; border-color:rgba(255,255,255,.6); }
+    .c-nav a.active { background:var(--gold); color:var(--ink); border-color:var(--gold); }
+    .c-hamburger {
+      display:none; background:transparent; border:2px solid rgba(255,255,255,.4);
+      border-radius:2px; color:#fff; padding:.5rem .75rem; cursor:pointer; font-size:1.2rem;
+    }
+    .c-drawer {
+      display:none; position:fixed; inset:0; background:var(--cobalt); z-index:300; padding:1.5rem;
+    }
+    .c-drawer.open { display:block; }
+    .c-drawer-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; }
+    .c-drawer-logo { font-family:'Lora',serif; font-size:1.15rem; font-weight:700; color:#fff; letter-spacing:.04em; }
+    .c-drawer-logo span { color:var(--gold); }
+    .c-drawer-close { background:transparent; border:2px solid rgba(255,255,255,.4); border-radius:2px; color:#fff; padding:.5rem .75rem; cursor:pointer; font-size:1rem; }
+    .c-drawer a { display:block; padding:1.1rem 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:.95rem; font-weight:700; color:rgba(255,255,255,.75); text-decoration:none; letter-spacing:.07em; text-transform:uppercase; }
+    .c-drawer a:last-child { border-bottom:none; }
+    .c-drawer a.active { color:var(--gold); }
+    @media (max-width:700px) { .c-nav { display:none; } .c-hamburger { display:flex; align-items:center; justify-content:center; } }
+  </style>
+</head>
+<body>
+
+<div id="demo-banner">
+  <span>Demo &mdash; synthetic fixture data &middot;
+    <a href="https://github.com/waldo-van-der-code/observatory" target="_blank">clone the repo</a> to use your own data</span>
+</div>
+<div class="demo-push"></div>
+
+<header class="c-header">
+  <a href="index.html" class="c-header-logo">Culture <span>✦</span></a>
+  <nav class="c-nav">
+    <a href="ask-claude.html" class="">Ask Claude</a>
+        <a href="picks.html" class="">Recommendations</a>
+        <a href="analytics.html" class="">Analytics</a>
+        <a href="find.html" class="">Find & Add</a>
+        <a href="chapters.html" class="active">Life Chapters</a>
+        <a href="brain.html" class="">Taste Map</a>
+  </nav>
+  <button class="c-hamburger" id="cHam" aria-label="Open menu">&#9776;</button>
+</header>
+<div class="c-drawer" id="cDrawer">
+  <div class="c-drawer-head">
+    <span class="c-drawer-logo">Culture <span>✦</span></span>
+    <button class="c-drawer-close" id="cDrawerClose" aria-label="Close">&#10005;</button>
+  </div>
+  <a href="index.html">Dashboard</a>
+  <a href="ask-claude.html" class="">Ask Claude</a>
+      <a href="picks.html" class="">Recommendations</a>
+      <a href="analytics.html" class="">Analytics</a>
+      <a href="find.html" class="">Find & Add</a>
+      <a href="chapters.html" class="active">Life Chapters</a>
+      <a href="brain.html" class="">Taste Map</a>
+</div>
+<script>
+  const ham=document.getElementById('cHam'),drawer=document.getElementById('cDrawer'),close=document.getElementById('cDrawerClose');
+  ham?.addEventListener('click',()=>drawer?.classList.add('open'));
+  close?.addEventListener('click',()=>drawer?.classList.remove('open'));
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+<style>
+  .board-page { padding:1.5rem 1.25rem 4rem; max-width:1600px; margin:0 auto; }
+  .board-page > h1 { font-family:'Lora',serif; font-size:2rem; font-weight:700; color:#1a1612; margin-bottom:.25rem; }
+  .board-page > .subtitle { color:#7a6e64; font-size:.875rem; margin-bottom:1.5rem; }
+
+  .goose-board { position:relative; border-radius:6px; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.45),10px 10px 0 #2a1806; }
+  .board-border { background:repeating-linear-gradient(90deg,#a83808 0px,#c94c1a 4px,#e07828 4px,#e07828 8px,#c94c1a 8px,#c94c1a 14px,#f0a040 14px,#f0a040 18px,#c94c1a 18px,#c94c1a 24px,#8b2e0a 24px,#8b2e0a 28px,#c94c1a 28px,#c94c1a 36px); height:13px; }
+  .board-border.bottom { transform:scaleY(-1); }
+  .board-inner { background:radial-gradient(ellipse 80% 60% at 50% 50%,#3d7828 0%,#2c5c1e 55%,#1e4414 100%); border-left:7px solid #6b4010; border-right:7px solid #6b4010; padding:1rem 1.1rem 1.1rem; position:relative; }
+  .board-inner::before { content:''; position:absolute; inset:0; border-left:2px solid rgba(212,146,10,.3); border-right:2px solid rgba(212,146,10,.3); pointer-events:none; z-index:0; }
+  .board-title { text-align:center; font-family:'Lora',serif; font-size:.78rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:#f0c040; margin-bottom:.85rem; text-shadow:0 1px 5px rgba(0,0,0,.6); position:relative; z-index:1; }
+
+  /* 5-column spiral grid */
+  .goose-grid {
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    grid-template-rows:auto auto auto;
+    grid-template-areas:
+      "c1  c2  c3  c4  c5"
+      "c12 c13 c14 cw  c6"
+      "c11 c10 c9  c8  c7";
+    column-gap:.55rem;
+    row-gap:2rem;
+    position:relative; z-index:1;
+  }
+  .c1  { grid-area:c1; }  .c2  { grid-area:c2; }  .c3  { grid-area:c3; }
+  .c4  { grid-area:c4; }  .c5  { grid-area:c5; }  .c6  { grid-area:c6; }
+  .c7  { grid-area:c7; }  .c8  { grid-area:c8; }  .c9  { grid-area:c9; }
+  .c10 { grid-area:c10; } .c11 { grid-area:c11; } .c12 { grid-area:c12; }
+  .c13 { grid-area:c13; } .c14 { grid-area:c14; } .cw  { grid-area:cw; }
+
+  /* Chapter square */
+  .ch-sq { background:linear-gradient(155deg,#faf5e4 0%,#f0e6c0 100%); border:2.5px solid #9b7820; border-radius:5px; padding:.8rem .7rem .9rem; position:relative; display:flex; flex-direction:column; gap:.33rem; box-shadow:inset 0 1px 3px rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.22),2px 3px 0 rgba(0,0,0,.18); transition:transform .15s,box-shadow .15s; cursor:default; }
+  .ch-sq:hover { transform:translateY(-2px); box-shadow:inset 0 1px 3px rgba(255,255,255,.55),0 4px 10px rgba(0,0,0,.28),3px 5px 0 rgba(0,0,0,.18); }
+
+  /* Path arrows */
+  .c1::after,.c2::after,.c3::after,.c4::after,
+  .c5::after,.c6::after,
+  .c7::after,.c8::after,.c9::after,.c10::after,
+  .c11::after,.c12::after,.c13::after,.c14::after {
+    position:absolute; color:#f5d060; font-size:1.1rem; z-index:10;
+    pointer-events:none; text-shadow:0 0 6px rgba(212,146,10,.9),0 2px 6px rgba(0,0,0,.9); line-height:1;
+  }
+  .c1::after,.c2::after,.c3::after,.c4::after,.c12::after,.c13::after,.c14::after { content:'▶'; right:-.5rem; top:50%; transform:translateY(-50%); }
+  .c5::after,.c6::after { content:'▼'; bottom:-.8rem; left:50%; transform:translateX(-50%); }
+  .c7::after,.c8::after,.c9::after,.c10::after { content:'◀'; left:-.5rem; top:50%; transform:translateY(-50%); }
+  .c11::after { content:'▲'; top:-.8rem; left:50%; transform:translateX(-50%); }
+
+  /* Differential spacing — pull path-connected vertical pairs close */
+  .c5  { margin-bottom:-.9rem; }
+  .c6  { margin-top:-.9rem; margin-bottom:-.9rem; margin-left:1rem; }
+  .c7  { margin-top:-.9rem; }
+  .c11 { margin-top:-.9rem; }
+  .c12 { margin-bottom:-.9rem; }
+
+  /* Victorian year header */
+  .ch-yr { font-family:'Cinzel Decorative','Lora',serif; font-size:1.15rem; font-weight:700; text-align:center; color:#a06808; text-shadow:0 1px 2px rgba(80,40,0,.25); letter-spacing:.03em; line-height:1.1; padding:.25rem .4rem .35rem; border-bottom:1px solid rgba(155,120,32,.4); margin-bottom:.1rem; }
+  .ch-yr::before { content:'☙ '; opacity:.6; font-size:.7em; vertical-align:middle; }
+  .ch-yr::after  { content:' ❧'; opacity:.6; font-size:.7em; vertical-align:middle; }
+
+  .ch-name { font-size:.72rem; font-weight:700; color:#3a2408; line-height:1.3; }
+  .ch-div  { border:none; border-top:1px solid rgba(155,120,32,.28); margin:.15rem 0; }
+  .ch-summary { font-size:.67rem; color:#4a3428; line-height:1.55; }
+  .ch-media-label { font-size:.54rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#7a5a28; margin-top:.3rem; }
+  .ch-media-val { font-size:.65rem; color:#4a3428; line-height:1.5; }
+  .ch-pill { display:inline-block; background:rgba(155,120,32,.11); border:1px solid rgba(155,120,32,.22); border-radius:2px; padding:1px 5px; font-size:.6rem; margin:1px 2px 1px 0; color:#3a2408; }
+
+  /* Center cell */
+  .cw { background:linear-gradient(145deg,#2d6022 0%,#1e4a16 100%); border:2.5px solid #6b8a20; border-radius:5px; padding:.8rem .7rem .4rem; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:.3rem; box-shadow:inset 0 2px 8px rgba(0,0,0,.25),2px 3px 0 rgba(0,0,0,.2); position:relative; }
+  .cw::before { content:''; position:absolute; inset:4px; border:1px solid rgba(212,146,10,.2); border-radius:3px; pointer-events:none; }
+  .goose-wrap { flex-shrink:0; filter:drop-shadow(1px 4px 6px rgba(0,0,0,.4)); align-self:flex-end; }
+  .hero-portrait { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:.45rem; text-align:center; }
+  .hero-ring { width:90px; height:90px; border-radius:50%; background:conic-gradient(from 0deg,#d4920a 0deg,#f5d060 45deg,#d4920a 90deg,#8b5a00 135deg,#d4920a 180deg,#f5d060 225deg,#d4920a 270deg,#8b5a00 315deg,#d4920a 360deg); padding:5px; box-shadow:0 4px 8px rgba(0,0,0,.4); }
+  .hero-ring-inner { width:100%; height:100%; border-radius:50%; background:#245018; padding:3px; }
+  .hero-photo { width:100%; height:100%; border-radius:50%; overflow:hidden; border:2px solid rgba(212,146,10,.35); display:flex; align-items:center; justify-content:center; background:#1e4016; }
+  .hero-name { font-family:'Lora',serif; font-size:1rem; font-weight:700; color:#f0c040; text-shadow:0 1px 5px rgba(0,0,0,.65); }
+  .hero-tagline { font-size:.6rem; color:rgba(255,255,255,.68); max-width:155px; line-height:1.55; }
+  .hero-stats { border-top:1px solid rgba(212,146,10,.22); padding-top:.4rem; font-size:.57rem; color:rgba(255,255,255,.5); line-height:1.8; }
+  .hero-stats em { color:#f0c040; font-style:normal; font-weight:600; }
+
+  /* Mobile */
+  @media (max-width:960px) {
+    .goose-grid { grid-template-columns:repeat(3,1fr); grid-template-areas:"c1 c2 c3" "c4 c5 c6" "c7 c8 c9" "c10 c11 c12" "c13 c14 cw"; }
+    .c1::after,.c2::after,.c3::after,.c4::after,.c5::after,.c6::after,
+    .c7::after,.c8::after,.c9::after,.c10::after,.c11::after,.c12::after,
+    .c13::after,.c14::after { display:none; }
+    .c5,.c6,.c7,.c11,.c12 { margin:0; }
+    .c6 { margin-left:0; }
+  }
+  @media (max-width:560px) {
+    .goose-grid { grid-template-columns:1fr 1fr; grid-template-areas:"c1 c2" "c3 c4" "c5 c6" "c7 c8" "c9 c10" "c11 c12" "c13 c14" "cw cw"; }
+    .cw { flex-direction:column; }
+  }
+</style>
+
+<div class="board-page">
+  <h1>Life Chapters</h1>
+  <p class="subtitle">Fourteen years in the life of Fenwick Ollerby-Thrush, airship postman, with the songs, films and books of each one.<br/>This is demo data: the person on this page is invented.</p>
+
+  <div class="goose-board">
+    <div class="board-border"></div>
+    <div class="board-inner">
+      <div class="board-title">&#9753; The Skerrivane Airship Post &mdash; Rounds &amp; Landings &#10023;</div>
+
+      <div class="goose-grid">
+
+        <!-- 1951 -->
+        <div class="ch-sq c1">
+          <div class="ch-yr">1951</div>
+          <div class="ch-name">First Bag of Letters</div>
+          <div class="ch-summary">Fenwick signs on with the Skerrivane Airship Post at nineteen, mostly for the hat. The first round is four islands and eleven letters, one of them addressed to a lighthouse that moved last winter. He delivers it to a heron instead. The postmaster calls this showing initiative and hands him a bigger bag, a brass whistle and a map with holes.</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">The Kettle Admiral 9&#9733;</span>
+            <span class="ch-pill">Six Doors to Marrowby 8&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1952 -->
+        <div class="ch-sq c2">
+          <div class="ch-yr">1952</div>
+          <div class="ch-name">The Fog Timetable</div>
+          <div class="ch-summary">The islands print a timetable for fog and nobody follows it, least of all the fog. Fenwick learns to steer by smell: kelp means Lower Oddney, burnt sugar means the biscuit works at Tarn. He loses two parcels and finds three. Evenings go to the wireless in the hangar, where the crew argue about accordions until the lamp oil runs out.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">The Tin Harbour Five &middot; Odile Quarrington &middot; Brass Heron &middot; Moth &amp; Ladder</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">A Lantern for Mr Pell 9&#9733;</span>
+            <span class="ch-pill">The Upside-Down Ferry 7&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1953 -->
+        <div class="ch-sq c3">
+          <div class="ch-yr">1953</div>
+          <div class="ch-name">Knots &amp; Other Arguments</div>
+          <div class="ch-summary">A year of rope. The mooring school teaches forty knots and Fenwick invents a forty-first by accident, which is later banned on three islands. He wins second prize in the harbour regatta without owning a boat. The prize is a barrel of pickled plums, and it lasts until the following spring, longer than most of the friendships it started.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Odile Quarrington &middot; Salt Parliament &middot; The Wicker Trombones &middot; Juniper Static</div>
+        </div>
+
+        <!-- 1954 -->
+        <div class="ch-sq c4">
+          <div class="ch-yr">1954</div>
+          <div class="ch-name">The Great Parcel Muddle</div>
+          <div class="ch-summary">A clerk sneezes on the ledger and every address on the northern route shifts by one house. For five weeks Fenwick brings the baker telescopes and the astronomer rye flour. Both turn out happier. The post office quietly keeps the error, prints a new street plan around it, and gives Fenwick a medal the size of a jam lid for not mentioning it to the inspectors.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Moth &amp; Ladder &middot; Captain Velveteen &middot; The Tin Harbour Five &middot; Pocket Glacier</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">The Clockmaker Sneezed 10&#9733;</span>
+            <span class="ch-pill">Nine Umbrellas West 9&#9733;</span>
+            <span class="ch-pill">Goodnight, Zeppelin 8&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1955, top-right corner, path turns down -->
+        <div class="ch-sq c5">
+          <div class="ch-yr">1955</div>
+          <div class="ch-name">A Borrowed Balloon</div>
+          <div class="ch-summary">The airship is in dry dock, so the whole route is flown in a striped balloon on loan from a travelling circus. It drifts, it hums, and it once lands in the middle of a wedding on Upper Oddney. Fenwick stays for the soup. Deliveries run nine days late, yet the complaints box fills up with thank-you notes and one marriage certificate.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Juniper Static &middot; Brass Heron &middot; The Paper Volcanoes &middot; Ottoline Reef</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Soup at Altitude 10&#9733;</span>
+            <span class="ch-pill">The Marmalade Heist 9&#9733;</span>
+            <span class="ch-pill">Tidewrack 8&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1956, right column -->
+        <div class="ch-sq c6">
+          <div class="ch-yr">1956</div>
+          <div class="ch-name">Night Rounds over Tarn Lagoon</div>
+          <div class="ch-summary">Night post pays double and comes with a thermos. The lagoon glows green from June onwards, and Fenwick starts drawing what he sees from the basket: whales, regattas, a town that is only there on Tuesdays. The drawings go up in the sorting room. By autumn the cartography office has noticed, and asks whether the Tuesday town pays any taxes.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Ottoline Reef &middot; Pocket Glacier &middot; Low Tide Orchestra &middot; Salt Parliament</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Whale Street 9&#9733;</span>
+            <span class="ch-pill">The Tuesday Town 9&#9733;</span>
+            <span class="ch-pill">Mr Pell Returns 7&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1964, inner row, last before the centre -->
+        <div class="ch-sq c14">
+          <div class="ch-yr">1964</div>
+          <div class="ch-name">Still Up There</div>
+          <div class="ch-summary">The jet planes arrive and the airship post is declared finished, twice, by people who then ask if it could just take one more parcel. Fenwick paints the hull yellow and keeps the northern route. Admiral has her own cushion in the basket. The timetable for fog is in its thirteenth edition, and for the first time ever the fog has been seen reading it.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Fernlight &middot; The Tin Harbour Five &middot; Engine Room Choir &middot; Lady Barometer &middot; Brass Heron</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">The Yellow Hull 5&#9733;</span>
+            <span class="ch-pill">Thirteenth Edition 4&#9733;</span>
+            <span class="ch-pill">An Almanac of Late Arrivals 5&#9733;</span>
+          </div>
+          <div class="ch-media-label">&#127916; Films</div>
+          <div class="ch-media-val">One More Parcel 5&#9733; &middot; The Fog Reads Back 4&#9733;</div>
+        </div>
+
+        <!-- Centre cell: portrait and goose -->
+        <div class="cw">
+          <div class="hero-portrait">
+            <div class="hero-ring">
+              <div class="hero-ring-inner">
+                <div class="hero-photo">
+                  <!-- cartoon of the invented postman -->
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="78" height="78" role="img" aria-label="Cartoon of an airship postman">
+                    <circle cx="60" cy="60" r="58" fill="#f9c9a0"/>
+                    <ellipse cx="17" cy="56" rx="12" ry="22" fill="#7a4a18"/>
+                    <ellipse cx="103" cy="56" rx="12" ry="22" fill="#7a4a18"/>
+                    <clipPath id="hc"><rect x="12" y="4" width="96" height="42" rx="48"/></clipPath>
+                    <rect x="12" y="4" width="96" height="42" rx="18" fill="#f0f0f0" clip-path="url(#hc)"/>
+                    <rect x="12" y="4"  width="96" height="10" fill="#2f6fb0" clip-path="url(#hc)"/>
+                    <rect x="12" y="22" width="96" height="10" fill="#2f6fb0" clip-path="url(#hc)"/>
+                    <rect x="12" y="40" width="96" height="6"  fill="#2f6fb0" clip-path="url(#hc)"/>
+                    <rect x="6"  y="41" width="108" height="12" rx="6" fill="#2f6fb0"/>
+                    <ellipse cx="60" cy="53" rx="50" ry="10" fill="#8b5520" opacity=".55"/>
+                    <circle cx="38" cy="70" r="16" fill="rgba(210,235,255,.35)" stroke="#222" stroke-width="3.5"/>
+                    <circle cx="82" cy="70" r="16" fill="rgba(210,235,255,.35)" stroke="#222" stroke-width="3.5"/>
+                    <line x1="54" y1="70" x2="66" y2="70" stroke="#222" stroke-width="3"/>
+                    <line x1="6"  y1="67" x2="22" y2="69" stroke="#222" stroke-width="3"/>
+                    <line x1="98" y1="69" x2="114" y2="67" stroke="#222" stroke-width="3"/>
+                    <circle cx="38" cy="71" r="5.5" fill="#1a2888"/>
+                    <circle cx="82" cy="71" r="5.5" fill="#1a2888"/>
+                    <circle cx="40" cy="69" r="2" fill="#fff"/>
+                    <circle cx="84" cy="69" r="2" fill="#fff"/>
+                    <ellipse cx="60" cy="83" rx="5" ry="4" fill="#e8a87c"/>
+                    <path d="M 36 91 Q 60 112 84 91" stroke="#55332a" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="108" cy="28" rx="13" ry="13" fill="#f9c9a0" stroke="#e0a870" stroke-width="1.5"/>
+                    <ellipse cx="100" cy="16" rx="4.5" ry="7" fill="#f9c9a0" transform="rotate(-25 100 16)"/>
+                    <ellipse cx="109" cy="13" rx="4.5" ry="7" fill="#f9c9a0" transform="rotate(0 109 13)"/>
+                    <ellipse cx="118" cy="17" rx="4.5" ry="7" fill="#f9c9a0" transform="rotate(20 118 17)"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="hero-name">Fenwick Ollerby-Thrush</div>
+            <div class="hero-tagline">Postman, accidental mapmaker and the voice of the fog, with one yellow airship and a goose who knows the way.</div>
+            <div class="hero-stats">
+              <em>212</em> islands served &middot; <em>41</em> knots known<br/>
+              <em>8,306</em> letters carried &middot; <em>1</em> navigator goose
+            </div>
+          </div>
+          <!-- Goose -->
+          <div class="goose-wrap">
+            <svg viewBox="0 0 210 250" xmlns="http://www.w3.org/2000/svg" width="90" height="107">
+              <ellipse cx="105" cy="240" rx="95" ry="11" fill="#1e5a18" opacity=".5"/>
+              <path d="M20 240 Q45 231 70 238 Q95 245 118 239 Q142 233 168 239 Q188 244 205 238" stroke="#2d6a1e" stroke-width="3.5" fill="none" opacity=".6"/>
+              <ellipse cx="108" cy="178" rx="85" ry="56" fill="#8b6520"/>
+              <ellipse cx="103" cy="168" rx="77" ry="48" fill="#9b7530"/>
+              <ellipse cx="93" cy="198" rx="55" ry="32" fill="#c4a058"/>
+              <ellipse cx="82" cy="188" rx="36" ry="28" fill="#d4b068" opacity=".7"/>
+              <path d="M36 170 Q65 184 100 175 Q130 166 160 173 Q180 178 198 167" stroke="#6b4e18" stroke-width="1.5" fill="none" opacity=".65"/>
+              <path d="M34 186 Q65 202 104 192 Q136 183 168 190 Q188 195 198 184" stroke="#6b4e18" stroke-width="1.5" fill="none" opacity=".6"/>
+              <path d="M38 202 Q68 215 106 206 Q138 199 166 205" stroke="#6b4e18" stroke-width="1" fill="none" opacity=".45"/>
+              <path d="M196 165 Q222 150 220 177 Q218 200 202 194Z" fill="#7a5a16"/>
+              <path d="M103 133 Q92 104 97 72 Q101 50 110 40" stroke="#161616" stroke-width="25" fill="none" stroke-linecap="round"/>
+              <path d="M106 129 Q97 104 100 75 Q103 55 112 46" stroke="#2a2a2a" stroke-width="8" fill="none" stroke-linecap="round" opacity=".4"/>
+              <ellipse cx="118" cy="36" rx="27" ry="23" fill="#161616"/>
+              <path d="M99 42 Q102 57 117 63 Q130 66 139 57 Q132 69 118 70 Q100 70 95 52Z" fill="#e0e0e0"/>
+              <circle cx="128" cy="31" r="5.5" fill="#fff" opacity=".92"/>
+              <circle cx="129" cy="31" r="3.5" fill="#0a0a0a"/>
+              <circle cx="130" cy="30" r="1.2" fill="#fff"/>
+              <path d="M141 32 L163 38 Q165 41 163 44 L141 44Z" fill="#909090"/>
+              <line x1="141" y1="38" x2="163" y2="39" stroke="#666" stroke-width="1" opacity=".7"/>
+              <line x1="88" y1="224" x2="88" y2="238" stroke="#9b7828" stroke-width="4"/>
+              <path d="M88 238 L74 250 M88 238 L82 253 M88 238 L91 252 M88 238 L100 250" stroke="#9b7828" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <line x1="126" y1="224" x2="126" y2="238" stroke="#9b7828" stroke-width="4"/>
+              <path d="M126 238 L112 250 M126 238 L120 253 M126 238 L129 252 M126 238 L138 250" stroke="#9b7828" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 1957, bottom-right corner, path turns left -->
+        <div class="ch-sq c7">
+          <div class="ch-yr">1957</div>
+          <div class="ch-name">Cartographer by Mistake</div>
+          <div class="ch-summary">One form filled in with the wrong pen and Fenwick is an official mapmaker, second class. He redraws the archipelago from the air and finds that Skerrivane has two more islands than anyone paid for. He names them Perhaps and Probably. The atlas sells out in a week, mainly to people who live on Probably and had wondered about it.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Low Tide Orchestra &middot; Captain Velveteen &middot; Lady Barometer &middot; The Paper Volcanoes</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">An Atlas of Doubtful Islands 5&#9733;</span>
+            <span class="ch-pill">How to Fold the Sea 5&#9733;</span>
+            <span class="ch-pill">The Ink Thief of Tarn 4&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1958 -->
+        <div class="ch-sq c8">
+          <div class="ch-yr">1958</div>
+          <div class="ch-name">The Winter of Paper Whales</div>
+          <div class="ch-summary">The harbour freezes, the airships sleep, and the whole town takes up paper folding. Fenwick makes four hundred whales and hangs them from the hangar roof. When the thaw comes the draught sets them swimming, and visitors queue around the pier with a ticket and a biscuit. It is the only winter on record in which the post office makes money.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Lady Barometer &middot; Moth &amp; Ladder &middot; The Frostbitten Quartet &middot; Odile Quarrington</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Four Hundred Whales 5&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1959 -->
+        <div class="ch-sq c9">
+          <div class="ch-yr">1959</div>
+          <div class="ch-name">The Race to Cape Thimble</div>
+          <div class="ch-summary">Eleven airships, one trophy, no agreed finish line. Fenwick flies the mail as ballast and stops at every island to deliver it, which should have cost him the race. But the others miss Cape Thimble in the haze and circle it until supper. He arrives last at the start and first at the end, and the judges need a month to explain how.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">The Paper Volcanoes &middot; Brass Heron &middot; Engine Room Choir &middot; Juniper Static</div>
+          <div class="ch-media-label">&#127916; Watching</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Eleven Airships 10&#9733;</span>
+            <span class="ch-pill">The Haze Inspector 8&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1960 -->
+        <div class="ch-sq c10">
+          <div class="ch-yr">1960</div>
+          <div class="ch-name">Professor of Small Winds</div>
+          <div class="ch-summary">The university at Marrowby offers him a chair, then admits that it is only a chair. He lectures from it anyway, on draughts, breezes and the sigh a letterbox makes. Students bring kites. By the end of term they can sort a sack of post by opening one window, and the dean has lost his wig to a very well-aimed northwesterly.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Engine Room Choir &middot; Lady Barometer &middot; Tamsin Oakapple &middot; Pocket Glacier</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">A Grammar of Breezes 5&#9733;</span>
+            <span class="ch-pill">The Letterbox Sighs 5&#9733;</span>
+            <span class="ch-pill">Kites for the Undecided 4&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1961 -->
+        <div class="ch-sq c11">
+          <div class="ch-yr">1961</div>
+          <div class="ch-name">The Island That Moved</div>
+          <div class="ch-summary">Probably has drifted nine miles and taken its postbox along. Fenwick follows with a tape measure, a goose named Admiral and a strongly worded letter from the land registry. The goose does the navigating. They find the island moored behind a cloud bank, perfectly content, and agree on a yearly visit, provided that somebody brings plums.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Tamsin Oakapple &middot; The Drifting Bells &middot; Low Tide Orchestra</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Geese Who Navigate 5&#9733;</span>
+            <span class="ch-pill">The Registry of Clouds 4&#9733;</span>
+            <span class="ch-pill">Plum Diplomacy 5&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1962 -->
+        <div class="ch-sq c12">
+          <div class="ch-yr">1962</div>
+          <div class="ch-name">Opera in the Hangar</div>
+          <div class="ch-summary">The mooring crew stage an opera about a lost parcel, with real parcels. Fenwick sings the part of the fog, which has no words but a great deal of walking. It runs for sixty nights. A critic from the mainland calls it damp and unforgettable, and the word damp ends up on the posters, in gold letters, right above the ticket prices.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">The Drifting Bells &middot; Hangar Opera Company &middot; Odile Quarrington &middot; Captain Velveteen &middot; Salt Parliament</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">The Part of the Fog 5&#9733;</span>
+            <span class="ch-pill">Damp and Unforgettable 4&#9733;</span>
+          </div>
+        </div>
+
+        <!-- 1963 -->
+        <div class="ch-sq c13">
+          <div class="ch-yr">1963</div>
+          <div class="ch-name">Letters Nobody Had Written</div>
+          <div class="ch-summary">A sack turns up with letters dated next year. Fenwick reads only the envelopes, being a professional, and delivers them twelve months late, which is to say on time. One is for him. It holds a pressed fern and directions to a teahouse on Perhaps, where the owner already has his cup out and wants to know what kept him this time.</div>
+          <div class="ch-media-label">&#127925; Listening to</div>
+          <div class="ch-media-val">Hangar Opera Company &middot; Fernlight &middot; Tamsin Oakapple &middot; The Frostbitten Quartet &middot; Ottoline Reef</div>
+          <div class="ch-media-label">&#128218; Reading</div>
+          <div class="ch-media-val">
+            <span class="ch-pill">Postmarked Tomorrow 5&#9733;</span>
+            <span class="ch-pill">The Teahouse on Perhaps 5&#9733;</span>
+            <span class="ch-pill">A Fern in the Envelope 4&#9733;</span>
+            <span class="ch-pill">Slow Post 5&#9733;</span>
+          </div>
+        </div>
+
+      </div><!-- /goose-grid -->
+    </div><!-- /board-inner -->
+    <div class="board-border bottom"></div>
+  </div><!-- /goose-board -->
+</div>
+
+</body>
+</html>

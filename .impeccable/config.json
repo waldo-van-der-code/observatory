@@ -1,0 +1,111 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/ask-oracle.html"
+        ],
+        "createdAt": "2026-09-24T13:20:23.718Z",
+        "reason": "No one-sided accent border in this file; header border-bottom is structural, chat-box uses full 2px border"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-09-24T13:20:23.741Z",
+        "reason": "Intentional consistency with observatory project design system; used throughout dashboard.html and docs/"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/ask-oracle.html"
+        ],
+        "createdAt": "2026-09-24T13:20:23.785Z",
+        "reason": "Intentional match to observatory design system palette; same cream used across all observatory pages"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/ask-oracle.html"
+        ],
+        "createdAt": "2026-09-24T13:20:23.800Z",
+        "reason": "Dot loader animates only during active API call (sendQuestion sets disabled, loader added/removed around fetch); tied to live changing data"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "brain.html"
+        ],
+        "createdAt": "2026-09-29T22:21:51.392Z"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "brain.html"
+        ],
+        "createdAt": "2026-09-29T22:21:52.475Z"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "static/picks.html"
+        ],
+        "createdAt": "2026-09-29T22:21:53.316Z",
+        "reason": "Waldo confirmed: replaced cream with deliberate dark navy palette (#0b151f)"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/brain.html"
+        ],
+        "createdAt": "2026-10-06T19:57:16.983Z",
+        "reason": "game board arrow decorations — intentional gold glow on felt background, ported from user-designed culture/chapters.astro"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/brain.html"
+        ],
+        "createdAt": "2026-10-06T19:59:07.809Z",
+        "reason": "game board card design ported from user's own culture/chapters.astro — warm parchment palette, user confirmed"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/brain.html"
+        ],
+        "createdAt": "2026-10-06T19:59:07.824Z",
+        "reason": "game board card compact text ported from user's own culture/chapters.astro — intentional dense card format"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/brain.html"
+        ],
+        "createdAt": "2026-10-06T20:01:24.862Z",
+        "reason": "game board card labels (<11px) ported from user's own culture/chapters.astro — intentional compact card format"
+      },
+      {
+        "rule": "all-caps-body",
+        "value": "*",
+        "files": [
+          "/Users/waldo.vanderhaeghen/Documents/AI-projects-personal/Fun!/entertainment/brain.html"
+        ],
+        "createdAt": "2026-10-06T20:01:24.895Z",
+        "reason": "game board title and media labels — short decorative uppercase, not long body passages, ported from user's own culture/chapters.astro"
+      }
+    ]
+  }
+}

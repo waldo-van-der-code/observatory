@@ -1,0 +1,65 @@
+{
+  "SOUL_JAZZ": [
+    "Marla Whitcombe",
+    "Odile Quarrington",
+    "Lady Barometer",
+    "The Drifting Bells"
+  ],
+  "FOLK_SINGER": [
+    "Eben Harrow",
+    "Silas Penhallow",
+    "Tamsin Oakapple",
+    "Fernlight"
+  ],
+  "ELECTRONIC_HIP": [
+    "Juniper Static",
+    "Pocket Glacier",
+    "Captain Velveteen",
+    "Engine Room Choir"
+  ],
+  "INDIE_WORLD": [
+    "Moth & Ladder",
+    "Salt Parliament",
+    "Ottoline Reef",
+    "Brass Heron"
+  ],
+  "DRAMA": [
+    "Ilse Vandermoor",
+    "Corwin Ashgrove",
+    "Teodora Finch"
+  ],
+  "CRIME_THRILLER": [
+    "Magnus Thackeray-Bell",
+    "The Orlov Twins",
+    "Petra Nightjar"
+  ],
+  "ARTHOUSE": [
+    "Anselm Kovarik",
+    "Lucette Marchbanks",
+    "Bram Hollowell"
+  ],
+  "SCI_FI": [
+    "Dorian Starkweather",
+    "Isolde Farrant",
+    "Quentin Overmoon",
+    "Yara Solstice"
+  ],
+  "FANTASY_COMEDY": [
+    "Barnaby Tumblewick",
+    "Prudence Oddfellow",
+    "Hiro Tanabata"
+  ],
+  "ACTION_ADV": [
+    "Rufus Gallowglass",
+    "Ingrid Stormhold"
+  ],
+  "ANIMATION": [
+    "Studio Papermoon",
+    "Clockwork Badger",
+    "Inkwell Lane"
+  ],
+  "HISTORY": [
+    "Harriet Longacre",
+    "Edmund Vellum"
+  ]
+}

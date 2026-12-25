@@ -1,0 +1,62 @@
+# Personal data — never commit
+data/raw/
+data/processed/
+data/cache/
+data/*.db
+
+# Fixtures are committed (synthetic data only — no personal content)
+# data/fixtures/ is intentionally NOT gitignored
+youtube-watch-history/
+
+# Generated dashboard (contains personal stats)
+dashboard.html*
+
+# Generated island images and prompts (derived from personal listening/viewing data)
+static/map-pieces/*.png
+static/map-pieces/prompts.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env
+.env.*
+*.env
+
+# API keys stored locally
+~/.config/tmdb/
+~/.config/anthropic/
+
+# Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Test artifacts (contain local absolute paths)
+evals/raw/
+evals/artifacts/
+test-results/
+
+# Dependencies
+node_modules/
+
+# Supabase local dev artifacts
+supabase/
+
+# Logs
+*.log
+
+# Local draft files
+*-draft.md
+_local/
+
+# Local shared-agent checkpoints
+.agent-state/

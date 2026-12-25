@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ Your Taste Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b151f;
+    --ocean: #0c1820;
+    --text: #f5e8c8;
+    --text-muted: #8a9a7a;
+    --panel-border: #c8763a;
+    --amber-dark: #8b4513;
+    --zone-explored: #c8763a;
+    --zone-neighbor: #7ec8e3;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Text', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 1.2rem 1rem 0.4rem;
+  }
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1rem, 2.5vw, 1.6rem);
+    letter-spacing: 0.08em;
+    color: var(--text);
+    opacity: 0.88;
+  }
+  header .subtitle {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+    font-style: italic;
+  }
+
+  /* ── Map ── */
+  #map-view {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 0.5rem 2rem;
+  }
+  #map-outer {
+    overflow: hidden;
+    cursor: grab;
+    border-radius: 6px;
+    flex: 0 0 auto;
+    position: relative;
+  }
+  #map-outer:active { cursor: grabbing; }
+  #map-wrap {
+    position: relative;
+    transform-origin: 0 0;
+  }
+  #terrain-canvas { display: block; }
+  #map-svg {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* SVG text — cartographic style: stroke drawn behind fill */
+  .zone-name {
+    font-family: 'Cinzel', serif;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    fill: #f5e8c8;
+    paint-order: stroke fill;
+    letter-spacing: 0.07em;
+    pointer-events: none;
+  }
+  .zone-sub {
+    font-family: 'Crimson Text', serif;
+    font-style: italic;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    fill: rgba(230,210,165,0.88);
+    stroke: rgba(5,12,20,0.82);
+    stroke-width: 2.5px;
+    paint-order: stroke fill;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+  }
+  .zone-item {
+    font-family: 'Crimson Text', serif;
+    font-style: italic;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    paint-order: stroke fill;
+    pointer-events: all;
+    cursor: pointer;
+    transition: opacity 0.12s;
+  }
+  .zone-item:hover { opacity: 1 !important; }
+  .zone-hotspot {
+    fill: transparent;
+    cursor: pointer;
+    pointer-events: all;
+  }
+  @keyframes pulse-glow {
+    0%, 100% { stroke-opacity: 0.5; stroke-width: 2.5px; }
+    50%       { stroke-opacity: 1;   stroke-width: 4px; }
+  }
+  .zone-selected-ring {
+    fill: none;
+    stroke: #c8763a;
+    animation: pulse-glow 2.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* ── Detail drawer ── */
+  #detail-drawer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    max-height: 60vh;
+    background: rgba(7, 14, 22, 0.97);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--panel-border);
+    transform: translateY(100%);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    z-index: 50;
+  }
+  #detail-drawer.open { transform: translateY(0); }
+
+  #drawer-header {
+    position: sticky;
+    top: 0;
+    background: rgba(7, 14, 22, 0.98);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 1.5rem 0.6rem;
+    border-bottom: 1px solid rgba(200,118,58,0.22);
+    z-index: 1;
+  }
+  #back-btn {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--panel-border);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    padding: 5px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  #back-btn:hover { background: var(--panel-border); color: var(--bg); }
+  #detail-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(0.9rem, 2.5vw, 1.5rem);
+    color: var(--panel-border);
+    letter-spacing: 0.06em;
+  }
+  #detail-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 2rem;
+    padding: 1.2rem 1.5rem 2rem;
+  }
+  @media (max-width: 600px) { #detail-content { grid-template-columns: 1fr; } }
+
+  .info-block { display: flex; flex-direction: column; gap: 0.35rem; }
+  .info-block-full { grid-column: 1 / -1; }
+  .info-heading {
+    font-family: 'Cinzel', serif;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+  }
+  .engagement-bar-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.75rem; color: var(--text-muted);
+  }
+  .engagement-bar {
+    height: 6px; background: #1a2a1a;
+    border-radius: 3px; overflow: hidden; margin-top: 3px;
+  }
+  .engagement-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dark), var(--zone-explored));
+    border-radius: 3px; transition: width 0.6s ease;
+  }
+  .item-tags { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .item-tag { font-family: 'Crimson Text', serif; font-style: italic; font-size: 0.9rem; }
+  .item-tag.music { color: #d4a96a; }
+  .item-tag.film  { color: #7ec8e3; }
+  .item-tag.book  { color: #9abf7a; }
+  .temporal-bars { display: flex; gap: 4px; align-items: flex-end; height: 48px; }
+  .temporal-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; }
+  .temporal-bar { width: 100%; background: var(--zone-explored); border-radius: 2px 2px 0 0; opacity: 0.7; min-height: 2px; }
+  .temporal-bar-label { font-size: 0.55rem; color: var(--text-muted); white-space: nowrap; }
+  .posters-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .poster-card { aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; background: #1a2a1a; position: relative; }
+  .poster-card img { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(0.3) hue-rotate(20deg) saturate(1.3) brightness(0.9) contrast(1.1); }
+  .poster-card .poster-title { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 3px; font-size: 0.55rem; font-family: 'Cinzel', serif; color: var(--text); background: rgba(10,20,30,0.72); line-height: 1.2; }
+  .neighbor-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .neighbor-chip { background: #0a1a1a; border: 1px solid var(--zone-neighbor); color: var(--zone-neighbor); font-size: 0.7rem; padding: 3px 10px; border-radius: 20px; cursor: pointer; transition: background 0.15s; }
+  .neighbor-chip:hover { background: #142a2a; }
+
+  #loading-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(10,20,28,0.6); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  #loading-overlay.visible { display: flex; }
+  #loading-overlay span { font-family: 'Cinzel', serif; color: var(--text); font-size: 1.1rem; letter-spacing: 0.1em; }
+</style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--cream:#f5f0e8;--cream-dark:#ede6d8;--paper:#faf7f2;--ink:#1a1612;--ink-mid:#3d3530;--ink-dim:#7a6e64;--c-border-light:rgba(26,22,18,.12);--rust:#c94c1a;--cobalt:#1a4fa0;--gold:#d4920a;--teal:#0d7e6b;--culture-nav-offset:90px;}
+    #demo-banner{position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(26,79,160,.97);border-bottom:2px solid var(--gold);padding:5px 18px;display:flex;align-items:center;justify-content:space-between;font-size:.7rem;color:rgba(255,255,255,.7);font-family:'Inter',sans-serif;}
+    #demo-banner a{color:rgba(255,255,255,.9);text-decoration:underline;}
+    .c-header{display:flex;align-items:center;gap:1rem;padding:0 1.5rem;background:var(--cobalt);border-bottom:4px solid var(--gold);min-height:60px;position:sticky;top:30px;z-index:150;}
+    .c-header-logo{font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:#fff;text-decoration:none;letter-spacing:.04em;flex:1;}
+    .c-header-logo span{color:var(--gold);}
+    .c-nav{display:flex;gap:.25rem;}
+    .c-nav a{padding:.35rem .85rem;border:2px solid rgba(255,255,255,.25);border-radius:2px;font-size:.68rem;font-weight:700;color:rgba(255,255,255,.65);text-decoration:none;letter-spacing:.07em;text-transform:uppercase;transition:all .15s;}
+    .c-nav a:hover{color:#fff;border-color:rgba(255,255,255,.6);}
+    .c-nav a.active{background:var(--gold);color:var(--ink);border-color:var(--gold);}
+    .c-hamburger{display:none;background:transparent;border:2px solid rgba(255,255,255,.4);border-radius:2px;color:#fff;padding:.5rem .75rem;cursor:pointer;font-size:1.1rem;}
+    .c-drawer{display:none;position:fixed;inset:0;background:var(--cobalt);z-index:300;padding:1.5rem;}
+    .c-drawer.open{display:block;}
+    .c-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;}
+    .c-drawer-logo{font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:.04em;}
+    .c-drawer-logo span{color:var(--gold);}
+    .c-drawer-close{background:transparent;border:2px solid rgba(255,255,255,.4);border-radius:2px;color:#fff;padding:.5rem .75rem;cursor:pointer;font-size:1rem;}
+    .c-drawer a{display:block;padding:1rem 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:.9rem;font-weight:700;color:rgba(255,255,255,.75);text-decoration:none;letter-spacing:.07em;text-transform:uppercase;}
+    .c-drawer a:last-child{border-bottom:none;}
+    .c-drawer a.active{color:var(--gold);}
+    @media(max-width:700px){.c-nav{display:none;}.c-hamburger{display:flex;align-items:center;justify-content:center;}}
+    /* Hide dashboard's own search bar — non-functional in demo, and visually conflicts with culture header */
+    #search-bar{display:none!important;}
+    /* Section nav sticks directly below the culture header */
+    #section-nav{top:var(--culture-nav-offset)!important;z-index:99!important;}
+    #sec-overview,#sec-films,#sec-series,#sec-music-wrap,#sec-books,#sec-podcasts,#sec-comics,#sec-youtube,#sec-tiktok,#sec-patterns,#sec-recs{scroll-margin-top:calc(var(--culture-nav-offset) + 52px)!important;}
+    /* Demo-locked search notice */
+    #demo-search-lock{display:flex;align-items:center;gap:8px;margin-left:8px;padding:6px 12px;background:rgba(212,146,10,.15);border:1px solid rgba(212,146,10,.4);border-radius:2px;font-size:.7rem;color:rgba(255,255,255,.8);white-space:nowrap;}
+    #demo-search-lock a{color:var(--gold);text-decoration:underline;cursor:pointer;}
+    #demo-api-toast{display:none;position:fixed;bottom:1.5rem;right:1.5rem;z-index:9998;background:#1a1612;border:1px solid var(--gold);border-radius:4px;padding:.75rem 1.1rem;font-size:.78rem;color:#f5f0e8;max-width:320px;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+    #demo-api-toast.show{display:block;animation:toastIn .2s ease;}
+    @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+<div id="demo-banner">
+  <span>Demo &mdash; synthetic fixture data &middot;
+    <a href="https://github.com/waldo-van-der-code/observatory" target="_blank">clone the repo</a> to use your own data</span>
+</div>
+<div style="height:30px"></div>
+<header class="c-header">
+  <a href="index.html" class="c-header-logo">Culture <span>&#10022;</span></a>
+  <nav class="c-nav">
+    <a href="ask-claude.html">Ask Claude</a>
+    <a href="picks.html">Recommendations</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="find.html">Find &amp; Add</a>
+    <a href="chapters.html">Life Chapters</a>
+    <a href="brain.html" class="active">Taste Map</a>
+  </nav>
+  <button class="c-hamburger" id="cHam3" aria-label="Open menu">&#9776;</button>
+</header>
+<div class="c-drawer" id="cDrawer3">
+  <div class="c-drawer-head">
+    <span class="c-drawer-logo">Culture <span>&#10022;</span></span>
+    <button class="c-drawer-close" id="cDrawerClose3">&#10005;</button>
+  </div>
+  <a href="index.html">Dashboard</a>
+  <a href="ask-claude.html">Ask Claude</a>
+  <a href="picks.html">Recommendations</a>
+  <a href="analytics.html">Analytics</a>
+  <a href="find.html">Find &amp; Add</a>
+  <a href="chapters.html">Life Chapters</a>
+  <a href="brain.html" class="active">Taste Map</a>
+</div>
+<script>
+  const h3=document.getElementById('cHam3'),dr3=document.getElementById('cDrawer3'),c3=document.getElementById('cDrawerClose3');
+  h3?.addEventListener('click',()=>dr3?.classList.add('open'));
+  c3?.addEventListener('click',()=>dr3?.classList.remove('open'));
+</script>
+
+
+<header>
+  <h1>✦ Your Taste Map · 2014–2026</h1>
+  <p class="subtitle">12 years of Spotify · Netflix · IMDb · Goodreads</p>
+</header>
+
+<div id="loading-overlay"><span>Loading…</span></div>
+
+<div id="map-view">
+  <div id="map-outer">
+    <div id="map-wrap">
+      <canvas id="terrain-canvas"></canvas>
+      <svg id="map-svg"></svg>
+    </div>
+  </div>
+</div>
+
+<div id="detail-drawer">
+  <div id="drawer-header">
+    <button id="back-btn" onclick="closeDrawer()">← Map</button>
+    <h2 id="detail-title"></h2>
+  </div>
+  <div id="detail-content">
+    <div class="info-block">
+      <div class="info-heading">Engagement</div>
+      <div class="engagement-bar-label">
+        <span id="detail-engagement-label">—</span>
+        <span id="detail-engagement-pct"></span>
+      </div>
+      <div class="engagement-bar"><div class="engagement-bar-fill" id="detail-bar" style="width:0%"></div></div>
+    </div>
+    <div class="info-block" id="detail-temporal-block">
+      <div class="info-heading">Over time</div>
+      <div class="temporal-bars" id="detail-temporal"></div>
+    </div>
+    <div class="info-block info-block-full">
+      <div class="info-heading">Artists · Films · Books</div>
+      <div class="item-tags" id="detail-items"></div>
+    </div>
+    <div class="info-block info-block-full">
+      <div class="info-heading">Top rated</div>
+      <div class="posters-grid" id="detail-posters"></div>
+    </div>
+    <div class="info-block">
+      <div class="info-heading">Nearby territories</div>
+      <div class="neighbor-chips" id="detail-neighbors"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>window.BRAIN_ZONES = [{"id":"SOUL_JAZZ","label":"Soul, Jazz & Blues","x":22,"y":35,"engagement":{"total":53.0,"music":45.0,"film":8.0,"book":0.0},"temporal":{},"exemplars":["Marla Whitcombe","Odile Quarrington","Lady Barometer","The Drifting Bells"],"top_items":[],"neighbors":["INDIE_WORLD","FOLK_SINGER","CRIME_THRILLER"],"explored":true,"art_cached":false},{"id":"FOLK_SINGER","label":"Folk & Singer-Songwriter","x":15,"y":65,"engagement":{"total":30.0,"music":30.0,"film":0.0,"book":0.0},"temporal":{},"exemplars":["Eben Harrow","Silas Penhallow","Tamsin Oakapple","Fernlight"],"top_items":[],"neighbors":["DRAMA","INDIE_WORLD","SOUL_JAZZ"],"explored":true,"art_cached":false},{"id":"ELECTRONIC_HIP","label":"Electronic & Hip-Hop","x":58,"y":32,"engagement":{"total":80.0,"music":80.0,"film":0.0,"book":0.0},"temporal":{},"exemplars":["Juniper Static","Pocket Glacier","Captain Velveteen","Engine Room Choir"],"top_items":[],"neighbors":["CRIME_THRILLER","ANIMATION","ACTION_ADV"],"explored":true,"art_cached":false},{"id":"INDIE_WORLD","label":"Indie, Alt & World","x":35,"y":50,"engagement":{"total":55.0,"music":55.0,"film":0.0,"book":0.0},"temporal":{},"exemplars":["Moth & Ladder","Salt Parliament","Ottoline Reef","Brass Heron"],"top_items":[],"neighbors":["SOUL_JAZZ","CRIME_THRILLER","DRAMA"],"explored":true,"art_cached":false},{"id":"DRAMA","label":"Drama & Realism","x":35,"y":72,"engagement":{"total":37.0,"music":0.0,"film":25.0,"book":12.0},"temporal":{},"exemplars":["Ilse Vandermoor","Corwin Ashgrove","Teodora Finch"],"top_items":[{"title":"Parasite","media_type":"film","source":"fixture","source_id":"f02","poster_url":null,"year":2019,"rating":5.0},{"title":"Chernobyl","media_type":"tv_show","source":"fixture","source_id":"f23","poster_url":null,"year":2019,"rating":5.0},{"title":"Succession","media_type":"tv_show","source":"fixture","source_id":"tv02","poster_url":null,"year":2018,"rating":5.0},{"title":"The Leftovers","media_type":"tv_show","source":"fixture","source_id":"tv08","poster_url":null,"year":2014,"rating":5.0},{"title":"Breaking Bad","media_type":"tv_show","source":"fixture","source_id":"f03","poster_url":null,"year":2008,"rating":5.0},{"title":"The Road","media_type":"book","source":"fixture","source_id":"b06","poster_url":null,"year":2006,"rating":5.0},{"title":"Never Let Me Go","media_type":"book","source":"fixture","source_id":"b05","poster_url":null,"year":2005,"rating":5.0},{"title":"The Shawshank Redemption","media_type":"film","source":"fixture","source_id":"f01","poster_url":null,"year":1994,"rating":5.0}],"neighbors":["ARTHOUSE","HISTORY","FOLK_SINGER"],"explored":true,"art_cached":false},{"id":"CRIME_THRILLER","label":"Crime, Noir & Thriller","x":55,"y":44,"engagement":{"total":35.0,"music":0.0,"film":30.0,"book":5.0},"temporal":{},"exemplars":["Magnus Thackeray-Bell","The Orlov Twins","Petra Nightjar"],"top_items":[{"title":"Better Call Saul","media_type":"tv_show","source":"fixture","source_id":"tv04","poster_url":null,"year":2015,"rating":5.0},{"title":"No Country for Old Men","media_type":"film","source":"fixture","source_id":"f34","poster_url":null,"year":2007,"rating":5.0},{"title":"The Wire","media_type":"tv_show","source":"fixture","source_id":"tv01","poster_url":null,"year":2002,"rating":5.0},{"title":"Pulp Fiction","media_type":"film","source":"fixture","source_id":"f05","poster_url":null,"year":1994,"rating":5.0},{"title":"The Godfather","media_type":"film","source":"fixture","source_id":"f04","poster_url":null,"year":1972,"rating":5.0},{"title":"Slow Horses","media_type":"tv_show","source":"fixture","source_id":"tv07","poster_url":null,"year":2022,"rating":4.0},{"title":"The Lighthouse","media_type":"film","source":"fixture","source_id":"f33","poster_url":null,"year":2019,"rating":4.0},{"title":"True Detective","media_type":"tv_show","source":"fixture","source_id":"f06","poster_url":null,"year":2014,"rating":4.0}],"neighbors":["ELECTRONIC_HIP","ANIMATION","INDIE_WORLD"],"explored":true,"art_cached":false},{"id":"ARTHOUSE","label":"Arthouse & Experimental","x":42,"y":83,"engagement":{"total":26.0,"music":8.0,"film":12.0,"book":6.0},"temporal":{},"exemplars":["Anselm Kovarik","Lucette Marchbanks","Bram Hollowell"],"top_items":[{"title":"The Master and Margarita","media_type":"book","source":"fixture","source_id":"b09","poster_url":null,"year":1967,"rating":5.0},{"title":"The Act of Killing","media_type":"film","source":"fixture","source_id":"f08","poster_url":null,"year":2012,"rating":4.0},{"title":"Jiro Dreams of Sushi","media_type":"film","source":"fixture","source_id":"f07","poster_url":null,"year":2011,"rating":4.0}],"neighbors":["DRAMA","HISTORY","FOLK_SINGER"],"explored":true,"art_cached":false},{"id":"SCI_FI","label":"Science Fiction","x":76,"y":75,"engagement":{"total":60.0,"music":0.0,"film":40.0,"book":20.0},"temporal":{},"exemplars":["Dorian Starkweather","Isolde Farrant","Quentin Overmoon","Yara Solstice"],"top_items":[{"title":"Everything Everywhere All at Once","media_type":"film","source":"fixture","source_id":"f32","poster_url":null,"year":2022,"rating":5.0},{"title":"Severance","media_type":"tv_show","source":"fixture","source_id":"tv06","poster_url":null,"year":2022,"rating":5.0},{"title":"Andor","media_type":"tv_show","source":"fixture","source_id":"tv10","poster_url":null,"year":2022,"rating":5.0},{"title":"Project Hail Mary","media_type":"book","source":"fixture","source_id":"b17","poster_url":null,"year":2021,"rating":5.0},{"title":"Cage of Souls","media_type":"book","source":"fixture","source_id":"b11","poster_url":null,"year":2019,"rating":5.0},{"title":"Blade Runner 2049","media_type":"film","source":"fixture","source_id":"f09","poster_url":null,"year":2017,"rating":5.0},{"title":"Dark","media_type":"tv_show","source":"fixture","source_id":"tv03","poster_url":null,"year":2017,"rating":5.0},{"title":"Enemy","media_type":"film","source":"fixture","source_id":"f10","poster_url":null,"year":2013,"rating":5.0}],"neighbors":["FANTASY_COMEDY","ANIMATION","HISTORY"],"explored":true,"art_cached":false},{"id":"FANTASY_COMEDY","label":"Fantasy, Comedy & Wit","x":68,"y":62,"engagement":{"total":55.0,"music":0.0,"film":30.0,"book":25.0},"temporal":{},"exemplars":["Barnaby Tumblewick","Prudence Oddfellow","Hiro Tanabata"],"top_items":[{"title":"The Justice of Kings","media_type":"book","source":"fixture","source_id":"b18","poster_url":null,"year":2022,"rating":5.0},{"title":"Piranesi","media_type":"book","source":"fixture","source_id":"b16","poster_url":null,"year":2020,"rating":5.0},{"title":"The Grand Budapest Hotel","media_type":"film","source":"fixture","source_id":"f27","poster_url":null,"year":2014,"rating":5.0},{"title":"Best Served Cold","media_type":"book","source":"fixture","source_id":"b14","poster_url":null,"year":2009,"rating":5.0},{"title":"Pan's Labyrinth","media_type":"film","source":"fixture","source_id":"f31","poster_url":null,"year":2006,"rating":5.0},{"title":"Small Gods","media_type":"book","source":"fixture","source_id":"b03","poster_url":null,"year":1992,"rating":5.0},{"title":"Pyramids","media_type":"book","source":"fixture","source_id":"b21","poster_url":null,"year":1989,"rating":5.0},{"title":"The Princess Bride","media_type":"film","source":"fixture","source_id":"f13","poster_url":null,"year":1987,"rating":5.0}],"neighbors":["ANIMATION","SCI_FI","HISTORY"],"explored":true,"art_cached":false},{"id":"ACTION_ADV","label":"Action & Adventure","x":80,"y":28,"engagement":{"total":35.0,"music":0.0,"film":35.0,"book":0.0},"temporal":{},"exemplars":["Rufus Gallowglass","Ingrid Stormhold"],"top_items":[{"title":"Mad Max: Fury Road","media_type":"film","source":"fixture","source_id":"f15","poster_url":null,"year":2015,"rating":5.0},{"title":"The Dark Knight","media_type":"film","source":"fixture","source_id":"f17","poster_url":null,"year":2008,"rating":5.0},{"title":"Raiders of the Lost Ark","media_type":"film","source":"fixture","source_id":"f16","poster_url":null,"year":1981,"rating":5.0}],"neighbors":["ELECTRONIC_HIP","ANIMATION","CRIME_THRILLER"],"explored":true,"art_cached":false},{"id":"ANIMATION","label":"Animation & Visual Art","x":70,"y":50,"engagement":{"total":28.0,"music":0.0,"film":28.0,"book":0.0},"temporal":{},"exemplars":["Studio Papermoon","Clockwork Badger","Inkwell Lane"],"top_items":[{"title":"Arcane","media_type":"tv_show","source":"fixture","source_id":"f20","poster_url":null,"year":2021,"rating":5.0},{"title":"Spirited Away","media_type":"film","source":"fixture","source_id":"f18","poster_url":null,"year":2001,"rating":5.0},{"title":"Grave of the Fireflies","media_type":"film","source":"fixture","source_id":"f19","poster_url":null,"year":1988,"rating":5.0}],"neighbors":["FANTASY_COMEDY","CRIME_THRILLER","ELECTRONIC_HIP"],"explored":true,"art_cached":false},{"id":"HISTORY","label":"History & War","x":50,"y":72,"engagement":{"total":30.0,"music":0.0,"film":22.0,"book":8.0},"temporal":{},"exemplars":["Harriet Longacre","Edmund Vellum"],"top_items":[{"title":"The Mirror & the Light","media_type":"book","source":"fixture","source_id":"b15","poster_url":null,"year":2020,"rating":5.0},{"title":"Wolf Hall","media_type":"book","source":"fixture","source_id":"b08","poster_url":null,"year":2009,"rating":5.0},{"title":"Schindler's List","media_type":"film","source":"fixture","source_id":"f21","poster_url":null,"year":1993,"rating":5.0}],"neighbors":["ARTHOUSE","DRAMA","FANTASY_COMEDY"],"explored":true,"art_cached":false}];</script>
+<script>
+// ── Dimensions ────────────────────────────────────────────────────────────────
+const W = Math.min(window.innerWidth * 0.98, 1280);
+const H = W * 0.62;
+
+let zonesData = [];
+let maxEngagement = 1;
+let selectedZone = null;
+let zonePolygons = {};
+let zoomBehavior;
+
+// Per-zone base colors (dark base + lighter version for radial gradient center)
+const ZONE_BASE = {
+  SOUL_JAZZ:       ['#3d2510', '#7a4e2a'],
+  FOLK_SINGER:     ['#1a3016', '#3d6030'],
+  ELECTRONIC_HIP:  ['#0e2235', '#2a4a65'],
+  INDIE_WORLD:     ['#2a1f35', '#5a4070'],
+  DRAMA:           ['#2a1010', '#6a2525'],
+  CRIME_THRILLER:  ['#0a1515', '#253535'],
+  ARTHOUSE:        ['#1a2010', '#3a4520'],
+  SCI_FI:          ['#061828', '#1a4560'],
+  FANTASY_COMEDY:  ['#251808', '#5a3d18'],
+  ACTION_ADV:      ['#2a0e08', '#6a2018'],
+  ANIMATION:       ['#0a2018', '#204535'],
+  HISTORY:         ['#1e1508', '#4a3618'],
+};
+const TYPE_COLORS = { music: '#d4a96a', film: '#7ec8e3', book: '#9abf7a' };
+
+function clamp(a, v, b) { return Math.max(a, Math.min(b, v)); }
+function scaleX(x) { return (x / 100) * W; }
+function scaleY(y) { return ((100 - y) / 100) * H; }
+
+// ── Image preload ─────────────────────────────────────────────────────────────
+const loadedImages = {};
+function preloadImages(zones) {
+  zones.forEach(zone => {
+    const img = new Image();
+    img.onload = () => { loadedImages[zone.id] = img; renderTerrain(zones); };
+    img.src = `static/map-pieces/${zone.id}.png`;
+  });
+}
+
+// ── Voronoi ───────────────────────────────────────────────────────────────────
+function buildVoronoi(zones) {
+  const pts = zones.map(z => [scaleX(z.x), scaleY(z.y)]);
+  const delaunay = d3.Delaunay.from(pts);
+  const voronoi  = delaunay.voronoi([0, 0, W, H]);
+  zones.forEach((z, i) => {
+    const poly = voronoi.cellPolygon(i);
+    if (poly) zonePolygons[z.id] = poly;
+  });
+}
+
+// ── Canvas terrain ────────────────────────────────────────────────────────────
+function renderTerrain(zones) {
+  const canvas = document.getElementById('terrain-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Ocean
+  ctx.fillStyle = '#0c1820';
+  ctx.fillRect(0, 0, W, H);
+
+  zones.forEach(zone => {
+    const poly = zonePolygons[zone.id];
+    if (!poly) return;
+    const [dark, light] = ZONE_BASE[zone.id] || ['#222', '#444'];
+    const centroid = d3.polygonCentroid(poly);
+    const area = Math.abs(d3.polygonArea(poly));
+    const r = Math.sqrt(area / Math.PI);
+
+    ctx.save();
+
+    // Clip to polygon
+    ctx.beginPath();
+    poly.forEach(([x, y], j) => j === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.clip();
+
+    // Radial gradient fill: lighter center → darker edges (depth)
+    const grad = ctx.createRadialGradient(centroid[0], centroid[1], 0, centroid[0], centroid[1], r * 1.6);
+    grad.addColorStop(0,   light);
+    grad.addColorStop(0.6, dark);
+    grad.addColorStop(1,   dark);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Island image as terrain texture
+    const img = loadedImages[zone.id];
+    if (img) {
+      const imgSize = r * 2.6;
+      ctx.globalAlpha = 0.62;
+      ctx.drawImage(img, centroid[0] - imgSize / 2, centroid[1] - imgSize / 2, imgSize, imgSize);
+      ctx.globalAlpha = 1;
+    }
+
+    // Inner-edge vignette: darken polygon border for zone depth
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur  = 30;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.lineWidth   = 20;
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
+
+    ctx.restore();
+  });
+
+  // Voronoi border lines — parchment ink
+  ctx.save();
+  zones.forEach(zone => {
+    const poly = zonePolygons[zone.id];
+    if (!poly) return;
+    ctx.beginPath();
+    poly.forEach(([x, y], j) => j === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(210,175,120,0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Frame
+  ctx.save();
+  ctx.strokeStyle = 'rgba(210,175,120,0.4)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+  ctx.restore();
+
+  drawCompassRose(ctx, W - 58, H - 58, 32);
+}
+
+function drawCompassRose(ctx, cx, cy, r) {
+  const gold = '#c8a96a', dk = '#7a5c2a', cream = '#f5e8c8';
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#0c1820'; ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 0.7; ctx.globalAlpha = 0.7; ctx.stroke();
+  ctx.globalAlpha = 1;
+  [0,45,90,135,180,225,270,315].forEach((deg, i) => {
+    const rad = (deg - 90) * Math.PI / 180;
+    const tip = r * (i % 2 === 0 ? 1.0 : 0.58);
+    const side = r * 0.16;
+    const tx = cx + Math.cos(rad) * tip, ty = cy + Math.sin(rad) * tip;
+    const lx = Math.cos(rad - Math.PI/2) * side, ly = Math.sin(rad - Math.PI/2) * side;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + lx, cy + ly); ctx.lineTo(tx, ty); ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? cream : gold; ctx.globalAlpha = 0.85; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.lineTo(cx - lx, cy - ly); ctx.closePath();
+    ctx.fillStyle = dk; ctx.fill(); ctx.globalAlpha = 1;
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI*2); ctx.fillStyle = gold; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 1.5, 0, Math.PI*2); ctx.fillStyle = cream; ctx.fill();
+  // N/S/E/W
+  ctx.font = '600 7px Cinzel, serif'; ctx.fillStyle = gold; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['N',0,-1],['S',0,1],['E',1,0],['W',-1,0]].forEach(([l,dx,dy]) =>
+    ctx.fillText(l, cx + dx*(r+12), cy + dy*(r+12)));
+  ctx.restore();
+}
+
+// ── SVG labels ────────────────────────────────────────────────────────────────
+function renderLabels(zones) {
+  const svg = d3.select('#map-svg');
+  svg.selectAll('*').remove();
+
+  // Subtle lat/lon grid
+  const g = svg.append('g');
+  for (let i = 1; i < 5; i++) {
+    const y = (i / 5) * H;
+    g.append('line').attr('x1',0).attr('y1',y).attr('x2',W).attr('y2',y)
+      .attr('stroke','rgba(180,160,120,0.04)').attr('stroke-dasharray','3,8');
+  }
+  for (let i = 1; i < 7; i++) {
+    const x = (i / 7) * W;
+    g.append('line').attr('x1',x).attr('y1',0).attr('x2',x).attr('y2',H)
+      .attr('stroke','rgba(180,160,120,0.04)').attr('stroke-dasharray','3,8');
+  }
+
+  zones.forEach(zone => {
+    const poly = zonePolygons[zone.id];
+    if (!poly) return;
+
+    const centroid = d3.polygonCentroid(poly);
+    const area     = Math.abs(d3.polygonArea(poly));
+    const side     = Math.sqrt(area);
+
+    const nameFz = clamp(28, side * 0.175, 64);
+    const subFz  = clamp(11, side * 0.085, 22);
+    const itemFz = clamp(9,  side * 0.060, 15);
+
+    const words   = zone.label.split(/[,&]+/).map(s => s.trim()).filter(Boolean);
+    const main    = words[0].toUpperCase();
+    const sub     = words.slice(1).join(' & ');
+
+    const nameY = centroid[1] - (sub ? subFz * 0.65 : 0);
+
+    // Zone name
+    svg.append('text')
+      .attr('class', 'zone-name')
+      .attr('x', centroid[0]).attr('y', nameY)
+      .attr('font-size', nameFz)
+      .attr('stroke', 'rgba(5,12,20,0.88)')
+      .attr('stroke-width', Math.max(3, nameFz * 0.13))
+      .text(main);
+
+    if (sub) {
+      svg.append('text')
+        .attr('class', 'zone-sub')
+        .attr('x', centroid[0]).attr('y', nameY + nameFz * 0.72)
+        .attr('font-size', subFz)
+        .text(sub);
+    }
+
+    // Item labels — spiral placement within polygon
+    placeItems(svg, zone, poly, centroid, nameFz, subFz, itemFz);
+
+    // Polygon hotspot
+    svg.append('path')
+      .attr('class', 'zone-hotspot')
+      .attr('d', 'M' + poly.map(p => p.join(',')).join('L') + 'Z')
+      .on('click', () => selectZone(zone));
+
+    // Selection ring
+    svg.append('path')
+      .attr('class', 'zone-selected-ring')
+      .attr('data-id', zone.id)
+      .attr('d', 'M' + poly.map(p => p.join(',')).join('L') + 'Z')
+      .style('display', 'none');
+  });
+}
+
+function placeItems(svg, zone, poly, centroid, nameFz, subFz, itemFz) {
+  const items = (zone.labels || []).slice(0, 14);
+  const sub = zone.label.split(/[,&]+/).slice(1).join('').trim();
+  const nameW = zone.label.split(/[,&]/)[0].trim().length * nameFz * 0.6;
+
+  // Reserved space: zone name + sub-genre block
+  const placed = [
+    { x: centroid[0], y: centroid[1] - (sub ? subFz * 0.65 : 0), w: nameW, h: nameFz * 1.3 },
+  ];
+  if (sub) {
+    placed.push({ x: centroid[0], y: centroid[1] + nameFz * 0.42, w: sub.length * subFz * 0.44, h: subFz * 1.3 });
+  }
+
+  let angle = 1.1;
+  let radius = nameFz * 0.72;
+
+  items.forEach((item, idx) => {
+    const fz = clamp(9, itemFz * (0.68 + item.weight * 0.62), itemFz * 1.28);
+    const tw = Math.min(item.text.length * fz * 0.41, 170);
+    const th = fz * 1.35;
+    let px = centroid[0], py = centroid[1], found = false;
+
+    for (let att = 0; att < 90 && !found; att++) {
+      const tx = centroid[0] + Math.cos(angle) * radius;
+      const ty = centroid[1] + Math.sin(angle) * radius * 0.72;
+
+      if (d3.polygonContains(poly, [tx, ty]) &&
+          !placed.some(p => Math.abs(tx - p.x) < (tw/2 + p.w/2 + 5) &&
+                             Math.abs(ty - p.y) < (th/2 + p.h/2 + 4))) {
+        px = tx; py = ty; found = true;
+      }
+      angle += 0.58;
+      if (att % 7 === 6) radius += fz * 0.85;
+    }
+
+    if (!found) return;
+    placed.push({ x: px, y: py, w: tw, h: th });
+
+    svg.append('text')
+      .attr('class', 'zone-item')
+      .attr('data-zone', zone.id)
+      .attr('x', px).attr('y', py)
+      .attr('font-size', fz)
+      .attr('fill', TYPE_COLORS[item.type] || '#c8b89a')
+      .attr('stroke', 'rgba(5,12,20,0.75)')
+      .attr('stroke-width', Math.max(1.5, fz * 0.1))
+      .attr('opacity', 0.68 + item.weight * 0.32)
+      .text(item.text.length > 26 ? item.text.slice(0, 25) + '…' : item.text)
+      .on('click', () => selectZone(zone));
+  });
+}
+
+// ── Zoom & selection ──────────────────────────────────────────────────────────
+function selectZone(zone) {
+  selectedZone = zone;
+
+  d3.selectAll('.zone-selected-ring').style('display', 'none');
+  d3.select(`.zone-selected-ring[data-id="${zone.id}"]`).style('display', null);
+
+  const poly = zonePolygons[zone.id];
+  if (poly) {
+    const centroid = d3.polygonCentroid(poly);
+    const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+    const bw = d3.max(xs) - d3.min(xs), bh = d3.max(ys) - d3.min(ys);
+    const scale = Math.min(W / bw * 0.6, H / bh * 0.6, 5.5);
+    const tx = W / 2 - centroid[0] * scale;
+    const ty = H / 2 - centroid[1] * scale;
+    d3.select('#map-outer')
+      .transition().duration(750).ease(d3.easeCubicInOut)
+      .call(zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+  }
+
+  setTimeout(() => {
+    fillDrawer(zone);
+    document.getElementById('detail-drawer').classList.add('open');
+  }, 500);
+}
+
+function closeDrawer() {
+  document.getElementById('detail-drawer').classList.remove('open');
+  d3.select('#map-outer')
+    .transition().duration(650).ease(d3.easeCubicInOut)
+    .call(zoomBehavior.transform, d3.zoomIdentity);
+  setTimeout(() => {
+    d3.selectAll('.zone-selected-ring').style('display', 'none');
+    selectedZone = null;
+  }, 400);
+}
+
+// ── Drawer content ────────────────────────────────────────────────────────────
+function fillDrawer(zone) {
+  document.getElementById('detail-title').textContent = zone.label;
+
+  const pct = Math.round(zone.engagement.total / maxEngagement * 100);
+  document.getElementById('detail-engagement-pct').textContent = pct + '%';
+  document.getElementById('detail-bar').style.width = pct + '%';
+  const bd = [];
+  if (zone.engagement.music > 0) bd.push(Math.round(zone.engagement.music) + 'h music');
+  if (zone.engagement.film  > 0) bd.push(Math.round(zone.engagement.film)  + ' film pts');
+  if (zone.engagement.book  > 0) bd.push(zone.engagement.book.toFixed(1)   + ' book');
+  document.getElementById('detail-engagement-label').textContent = bd.join(' · ') || '—';
+
+  const temporal = zone.temporal || {};
+  const tk = Object.keys(temporal).sort();
+  const tempEl = document.getElementById('detail-temporal');
+  const tempBl = document.getElementById('detail-temporal-block');
+  if (tk.length) {
+    const maxT = Math.max(...Object.values(temporal));
+    tempEl.innerHTML = tk.map(k => `
+      <div class="temporal-bar-wrap">
+        <div style="flex:1;display:flex;align-items:flex-end;width:100%">
+          <div class="temporal-bar" style="height:${Math.max(3,(temporal[k]/maxT)*44)}px"></div>
+        </div>
+        <span class="temporal-bar-label">${k.replace('-','–')}</span>
+      </div>`).join('');
+    tempBl.style.display = '';
+  } else {
+    tempBl.style.display = 'none';
+  }
+
+  document.getElementById('detail-items').innerHTML = (zone.labels || []).map(item =>
+    `<span class="item-tag ${item.type}">${item.text}</span>`).join('');
+
+  document.getElementById('detail-posters').innerHTML = (zone.top_items || []).slice(0, 8).map(item =>
+    `<div class="poster-card" data-title="${item.title}">
+      <span class="poster-title">${item.title}</span>
+    </div>`).join('');
+
+  document.getElementById('detail-neighbors').innerHTML = (zone.neighbors || []).map(nid => {
+    const nz = zonesData.find(z => z.id === nid);
+    return `<span class="neighbor-chip" data-id="${nid}">${nz ? nz.label.split(/[,&]/)[0].trim() : nid}</span>`;
+  }).join('');
+  document.querySelectorAll('.neighbor-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const nz = zonesData.find(z => z.id === el.dataset.id);
+      if (nz) selectZone(nz);
+    });
+  });
+
+  loadPosters(zone);
+}
+
+async function loadPosters(zone) {
+  try {
+    const res = await fetch(`/api/brain/zone/${zone.id}/posters`);
+    if (!res.ok) return;
+    const items = await res.json();
+    const grid = document.getElementById('detail-posters');
+    items.forEach((item, i) => {
+      const card = grid.children[i];
+      if (!card || !item.poster_url) return;
+      card.innerHTML = `<img src="${item.poster_url}" alt="${item.title}" loading="lazy"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <span class="poster-title" style="display:none">${item.title}</span>`;
+    });
+  } catch (e) { /* silent */ }
+}
+
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+function renderBrain(zones) {
+  zonesData = zones;
+  maxEngagement = d3.max(zones, d => d.engagement.total) || 1;
+
+  const canvas = document.getElementById('terrain-canvas');
+  canvas.width  = W;  canvas.height = H;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+
+  d3.select('#map-svg').attr('width', W).attr('height', H);
+  d3.select('#map-wrap').style('width', W + 'px').style('height', H + 'px');
+  d3.select('#map-outer').style('width', W + 'px').style('height', H + 'px');
+
+  buildVoronoi(zones);
+
+  zoomBehavior = d3.zoom()
+    .scaleExtent([0.5, 9])
+    .on('zoom', ({ transform }) => {
+      d3.select('#map-wrap')
+        .style('transform', `translate(${transform.x}px,${transform.y}px) scale(${transform.k})`);
+    });
+  d3.select('#map-outer').call(zoomBehavior);
+
+  renderTerrain(zones);
+  // Wait for fonts before rendering SVG text
+  document.fonts.ready.then(() => renderLabels(zones));
+  preloadImages(zones);
+}
+
+async function init() {
+  document.getElementById('loading-overlay').classList.add('visible');
+  if (window.BRAIN_ZONES) {
+    renderBrain(window.BRAIN_ZONES);
+    document.getElementById('loading-overlay').classList.remove('visible');
+    return;
+  }
+  try {
+    const res = await fetch('/api/brain/zones');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    renderBrain(await res.json());
+  } catch (e) {
+    document.getElementById('loading-overlay').querySelector('span').textContent =
+      'Failed to load — is the server running?';
+    return;
+  }
+  document.getElementById('loading-overlay').classList.remove('visible');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('detail-drawer').classList.contains('open'))
+    closeDrawer();
+});
+
+init();
+</script>
+</body>
+</html>
